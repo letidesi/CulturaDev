@@ -1,0 +1,24 @@
+{
+  "name": "culturadev",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.30.0",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm test",
+    "publish:branch": "node packages/config/scripts/publish-branch.mjs"
+  },
+  "devDependencies": {
+    "@culturadev/config": "workspace:*",
+    "turbo": "2.11.14",
+    "prettier": "3.10.2"
+  }
+}
