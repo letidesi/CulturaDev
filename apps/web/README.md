@@ -1,3 +1,3 @@
 # Aplicação web
 
-Workspace reservado para o Passo 4. Consulte o [planejamento do design system](../../docs/design-system/README.md).
+Interface Next.js do CulturaDev. Consulte o [guia web](../../docs/web/README.md) para executar a aplicação e validar os fluxos de sessão.

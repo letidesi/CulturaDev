@@ -6,7 +6,7 @@ O painel terá finalidade exploratória e informativa. Os resultados descrevem a
 
 ## Estado do projeto
 
-O monorepo inclui configuração compartilhada, contratos de API, chaves de cache, tema base para o Ant Design e uma API NestJS com autenticação e localização. O aplicativo web está previsto para o Passo 4.
+O monorepo inclui configuração compartilhada, contratos de API, chaves de cache, tema Ant Design, uma API NestJS e uma interface Next.js para login, sessão e preferências. A importação e os indicadores da pesquisa serão ligados à interface no Passo 5.
 
 ## Arquitetura
 
@@ -31,7 +31,7 @@ pnpm build
 pnpm test
 ```
 
-`pnpm build` compila os workspaces implementados. `pnpm test` também dispara o build necessário e aplica os limiares de cobertura. Consulte o [guia da API](docs/api/README.md) para preparar PostgreSQL, configurar um provedor OIDC e iniciar o backend.
+`pnpm build` compila os workspaces implementados. `pnpm test` também dispara o build necessário e aplica os limiares de cobertura nos pacotes que os definem. Consulte o [guia da API](docs/api/README.md) para preparar PostgreSQL e OIDC e o [guia web](docs/web/README.md) para iniciar a interface e executar os testes de navegador.
 
 ## Documentação
 
@@ -41,6 +41,7 @@ pnpm test
 - [Autenticação, sessões e localização](docs/api/authentication.md)
 - [Contratos de API e cache](docs/api/contracts.md)
 - [Design system](docs/design-system/README.md)
+- [Interface web, sessão e testes de navegador](docs/web/README.md)
 - [Escopo e avaliação funcional do TCC](docs/features/README.md)
 - [Plano de implantação sem Azure](docs/deploy.md)
 

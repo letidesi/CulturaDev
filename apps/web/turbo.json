@@ -1,0 +1,8 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "env": ["CULTURADEV_API_ORIGIN"]
+    }
+  }
+}
