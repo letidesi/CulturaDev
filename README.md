@@ -6,7 +6,7 @@ O painel terá finalidade exploratória e informativa. Os resultados descrevem a
 
 ## Estado do projeto
 
-A fundação do monorepo inclui a configuração compartilhada, a validação de variáveis da futura API e os comandos de qualidade. Os diretórios da API, da interface, dos contratos e dos tokens reservam os limites das próximas etapas.
+O monorepo inclui configuração compartilhada, contratos de API, chaves de cache e um tema base para o Ant Design. A API e a interface serão iniciadas nos Passos 3 e 4.
 
 ## Arquitetura
 
@@ -31,14 +31,15 @@ pnpm build
 pnpm test
 ```
 
-`pnpm build` compila a configuração para `packages/config/dist/`. `pnpm test` também dispara o build necessário e aplica os limiares de cobertura. As instruções para iniciar os servidores serão incluídas junto com cada aplicativo.
+`pnpm build` compila os pacotes compartilhados. `pnpm test` também dispara o build necessário e aplica os limiares de cobertura. As instruções para iniciar os servidores serão incluídas junto com cada aplicativo.
 
 ## Documentação
 
 - [RFC-001 e fluxo de PR](docs/rfcs/RFC-001-monorepo-architecture.md)
 - [Publicação de branches](docs/publish-branch.md)
 - [API e configuração de ambiente](docs/api/README.md)
-- [Planejamento do design system](docs/design-system/README.md)
+- [Contratos de API e cache](docs/api/contracts.md)
+- [Design system](docs/design-system/README.md)
 - [Escopo e avaliação funcional do TCC](docs/features/README.md)
 - [Plano de implantação sem Azure](docs/deploy.md)
 

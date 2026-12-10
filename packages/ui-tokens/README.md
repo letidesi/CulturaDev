@@ -1,3 +1,3 @@
 # Tokens visuais
 
-Workspace reservado para o Passo 2. Consulte o [planejamento do design system](../../docs/design-system/README.md).
+Pacote `@culturadev/ui-tokens` com tokens e o tema claro do Ant Design. Consulte o [design system](../../docs/design-system/README.md).
