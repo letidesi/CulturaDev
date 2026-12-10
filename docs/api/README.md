@@ -12,4 +12,4 @@ Variáveis omitidas recebem os padrões. Valores inválidos geram um erro de val
 
 `pnpm test` verifica padrões, normalização, limites, entradas inválidas e exclusão de variáveis alheias ao schema. O limiar do módulo é de 100% para linhas, funções e ramificações.
 
-Rotas, formatos de erro, autenticação e negociação de idioma serão documentados com a implementação da API.
+O [contrato compartilhado](contracts.md) define paginação, respostas de sucesso, Problem Details e chaves de cache. Rotas, autenticação e negociação de idioma serão documentadas com a implementação da API.
