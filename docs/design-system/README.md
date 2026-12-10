@@ -1,6 +1,6 @@
 # Design system
 
-O CulturaDev usa um tema claro para leitura de formulários, tabelas e indicadores da pesquisa. Importe `culturadevTheme` de `@culturadev/ui-tokens` e forneça-o em `<ConfigProvider theme={culturadevTheme}>`. Use o contexto de `App` do Ant Design para feedbacks que precisam herdar o tema. A integração com a aplicação web está prevista para o Passo 4. [Temas do Ant Design](https://ant.design/docs/react/customize-theme/?locale=en-US)
+O CulturaDev usa um tema claro para leitura de formulários, tabelas e indicadores da pesquisa. O App Router carrega `culturadevTheme` de `@culturadev/ui-tokens` no `ConfigProvider` e usa o `AntdRegistry` para os estilos da primeira renderização. Use o contexto de `App` do Ant Design se integrar feedbacks que precisem herdar o tema. [Temas do Ant Design](https://ant.design/docs/react/customize-theme/?locale=en-US)
 
 ## Fundações
 
@@ -42,6 +42,6 @@ O CulturaDev usa um tema claro para leitura de formulários, tabelas e indicador
 | Erro                 | Descreva o problema e o próximo passo. Ofereça nova tentativa quando a falha for recuperável.          |
 | Sucesso              | Confirme a ação perto do contexto e anuncie o feedback sem interromper a navegação.                    |
 
-Combine cores com texto ou ícones rotulados. Use foco visível, navegação por teclado e contraste de pelo menos 4,5:1 para texto normal. Limites essenciais e indicadores de foco devem manter 3:1 contra as superfícies adjacentes. Os testes verificam as combinações do tema base. Valide teclado, leitor de tela, foco e contraste dos componentes renderizados quando a interface for integrada. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+Combine cores com texto ou ícones rotulados. Use foco visível, navegação por teclado e contraste de pelo menos 4,5:1 para texto normal. Limites essenciais e indicadores de foco devem manter 3:1 contra as superfícies adjacentes. Os testes verificam as combinações do tema base, o link de salto por teclado, o foco e a largura da página de login em tela estreita. Ao adicionar componentes, valide também a navegação com leitor de tela. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
 O workspace preserva a checagem estrita do tema com `satisfies ThemeConfig`. O compilador deixa de rechecar arquivos de declaração nesse workspace porque há incompatibilidades nas declarações transitivas do Ant Design sob `exactOptionalPropertyTypes`.

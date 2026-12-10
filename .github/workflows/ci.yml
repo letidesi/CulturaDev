@@ -36,6 +36,8 @@ jobs:
           timeout 40s bash -c 'until docker exec culturadev-postgres pg_isready -h 127.0.0.1 -U culturadev -d culturadev; do sleep 1; done'
           printf 'TEST_DATABASE_URL=postgresql://culturadev:%s@127.0.0.1:5432/culturadev\n' "$password" >> "$GITHUB_ENV"
       - run: pnpm verify
+      - run: pnpm --filter @culturadev/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @culturadev/web test:e2e
       - name: Encerrar PostgreSQL de teste
         if: ${{ always() }}
         run: docker rm -f culturadev-postgres || true
