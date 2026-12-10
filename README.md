@@ -6,7 +6,7 @@ O painel terá finalidade exploratória e informativa. Os resultados descrevem a
 
 ## Estado do projeto
 
-O monorepo inclui configuração compartilhada, contratos de API, chaves de cache e um tema base para o Ant Design. A API e a interface serão iniciadas nos Passos 3 e 4.
+O monorepo inclui configuração compartilhada, contratos de API, chaves de cache, tema base para o Ant Design e uma API NestJS com autenticação e localização. O aplicativo web está previsto para o Passo 4.
 
 ## Arquitetura
 
@@ -31,13 +31,14 @@ pnpm build
 pnpm test
 ```
 
-`pnpm build` compila os pacotes compartilhados. `pnpm test` também dispara o build necessário e aplica os limiares de cobertura. As instruções para iniciar os servidores serão incluídas junto com cada aplicativo.
+`pnpm build` compila os workspaces implementados. `pnpm test` também dispara o build necessário e aplica os limiares de cobertura. Consulte o [guia da API](docs/api/README.md) para preparar PostgreSQL, configurar um provedor OIDC e iniciar o backend.
 
 ## Documentação
 
 - [RFC-001 e fluxo de PR](docs/rfcs/RFC-001-monorepo-architecture.md)
 - [Publicação de branches](docs/publish-branch.md)
 - [API e configuração de ambiente](docs/api/README.md)
+- [Autenticação, sessões e localização](docs/api/authentication.md)
 - [Contratos de API e cache](docs/api/contracts.md)
 - [Design system](docs/design-system/README.md)
 - [Escopo e avaliação funcional do TCC](docs/features/README.md)
