@@ -38,6 +38,6 @@ Consulte `GET /api/health` para verificar se o servidor está respondendo. A mig
 
 ## Validação
 
-`pnpm verify` executa a suíte completa. Os testes da API usam um PostgreSQL em memória via PGlite localmente e um serviço PostgreSQL 17 no GitHub Actions. Para testar com PostgreSQL local, configure `TEST_DATABASE_URL` apontando para um banco de testes com permissão de criar schemas. A suíte cria e remove seu próprio schema nessa conexão. O servidor OIDC é simulado nos dois casos e fornece tokens de identidade assinados para verificar código, PKCE, estado, nonce e assinatura.
+`pnpm verify` executa a suíte completa. Os testes da API usam um PostgreSQL em memória via PGlite localmente e um contêiner PostgreSQL 17 no GitHub Actions. A CI gera uma senha descartável a cada execução, mascara o valor nos logs e limita o acesso ao banco à interface local do runner. Para testar com PostgreSQL local, configure `TEST_DATABASE_URL` apontando para um banco de testes com permissão de criar schemas. A suíte cria e remove seu próprio schema nessa conexão. O servidor OIDC é simulado nos dois casos e fornece tokens de identidade assinados para verificar código, PKCE, estado, nonce e assinatura.
 
 Consulte [autenticação e localização](authentication.md) para as rotas desse passo e [contratos compartilhados](contracts.md) para os envelopes HTTP.

@@ -13,22 +13,6 @@ jobs:
     name: Qualidade do monorepo
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      TEST_DATABASE_URL: postgresql://culturadev:ci-only@127.0.0.1:5432/culturadev
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: culturadev
-          POSTGRES_PASSWORD: ci-only
-          POSTGRES_DB: culturadev
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U culturadev -d culturadev"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -39,4 +23,19 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Iniciar PostgreSQL de teste
+        shell: bash
+        run: |
+          password="$(openssl rand -hex 24)"
+          printf '::add-mask::%s\n' "$password"
+          export POSTGRES_PASSWORD="$password"
+          docker run --detach --rm --name culturadev-postgres \
+            --publish 127.0.0.1:5432:5432 \
+            --env POSTGRES_USER=culturadev --env POSTGRES_DB=culturadev \
+            --env POSTGRES_PASSWORD postgres:17
+          timeout 40s bash -c 'until docker exec culturadev-postgres pg_isready -h 127.0.0.1 -U culturadev -d culturadev; do sleep 1; done'
+          printf 'TEST_DATABASE_URL=postgresql://culturadev:%s@127.0.0.1:5432/culturadev\n' "$password" >> "$GITHUB_ENV"
       - run: pnpm verify
+      - name: Encerrar PostgreSQL de teste
+        if: ${{ always() }}
+        run: docker rm -f culturadev-postgres || true
