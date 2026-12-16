@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Database } from './db.js';
 
-const migrations = ['001-auth', '002-imports'];
+const migrations = ['001-auth', '002-imports', '003-share-research-results'];
 
 export async function migrate(db: Database) {
   await db.transaction(async (sql) => {

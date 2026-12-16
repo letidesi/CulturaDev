@@ -11,7 +11,11 @@ import type { Database } from './db.js';
 import { resolveLocale } from './i18n.js';
 import { ProblemFilter } from './problems.js';
 import type { Settings } from './settings.js';
-import { ImportsController, ImportsService } from './imports.js';
+import {
+  ImportsController,
+  ImportsService,
+  ResearchController,
+} from './imports.js';
 
 @Controller('health')
 class HealthController {
@@ -32,7 +36,12 @@ export async function createApi(
   const app = await NestFactory.create(
     {
       module: ApiModule,
-      controllers: [HealthController, AuthController, ImportsController],
+      controllers: [
+        HealthController,
+        AuthController,
+        ImportsController,
+        ResearchController,
+      ],
       providers: [
         AuthGuard,
         { provide: apiSettings, useValue: settings },

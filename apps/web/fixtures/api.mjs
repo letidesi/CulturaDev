@@ -118,6 +118,12 @@ async function handle(request, response) {
   const token = request.headers.authorization?.split(' ')[1];
   const session = accessTokens.get(token);
   if (!session || session.revoked) return problem(response, 401);
+  if (route === '/api/research') {
+    return json(response, 200, {
+      data: [],
+      pagination: { page: 1, pageSize: 10, total: 0 },
+    });
+  }
   if (route === '/api/auth/me/locale' && request.method === 'PATCH') {
     let body = '';
     for await (const chunk of request) body += chunk;

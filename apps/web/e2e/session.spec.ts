@@ -40,9 +40,7 @@ test('completes login, refreshes an expired access token and persists locale', a
     page.getByRole('heading', { name: 'Indicadores da pesquisa' }),
   ).toBeVisible();
   await expect(
-    page.getByText(
-      'A consulta aos indicadores dos lotes exige acesso de administrador.',
-    ),
+    page.getByText('Ainda não há pesquisas compartilhadas com membros.'),
   ).toBeVisible();
 
   const refreshCookie = (await context.cookies()).find(
@@ -152,12 +150,17 @@ test('manages import batches and refreshes indicators without reloading', async 
         name: payload.name,
         totalRows: 11,
         eligibleRows: 10,
+        sharedWithMembers: false,
         createdAt: '2026-12-14T12:00:00Z',
       };
       return route.fulfill({ status: 201, json: { data: batch } });
     }
     if (method === 'PATCH' && batch) {
-      batch.name = request.postDataJSON().name;
+      if (url.pathname.endsWith('/visibility')) {
+        batch.sharedWithMembers = request.postDataJSON().sharedWithMembers;
+      } else {
+        batch.name = request.postDataJSON().name;
+      }
       return route.fulfill({ json: { data: batch } });
     }
     if (method === 'DELETE') {
@@ -237,6 +240,29 @@ test('manages import batches and refreshes indicators without reloading', async 
     indicators.getByRole('heading', { name: 'Pesquisa revisada' }),
   ).toBeVisible();
 
+  const renamedRow = page.getByRole('row', { name: /Pesquisa revisada/ });
+  const confirmation = page.getByRole('tooltip');
+  await renamedRow
+    .getByRole('button', { name: 'Compartilhar', exact: true })
+    .click();
+  await confirmation
+    .getByRole('button', { name: 'Compartilhar', exact: true })
+    .click();
+  await expect(
+    page.getByRole('cell', { name: 'Disponível', exact: true }),
+  ).toBeVisible();
+  await expect(confirmation).toBeHidden();
+  await renamedRow
+    .getByRole('button', { name: 'Retirar acesso', exact: true })
+    .click();
+  await confirmation
+    .getByRole('button', { name: 'Retirar acesso', exact: true })
+    .click();
+  await expect(
+    page.getByRole('cell', { name: 'Restrito', exact: true }),
+  ).toBeVisible();
+  await expect(confirmation).toBeHidden();
+
   const search = page.getByRole('searchbox', {
     name: 'Buscar importações pelo nome',
   });
@@ -260,6 +286,64 @@ test('manages import batches and refreshes indicators without reloading', async 
   ).toBeVisible();
   await expect(
     page.getByText('Escolha uma importação para ver os indicadores.'),
+  ).toBeVisible();
+});
+
+test('lets a member open shared charts and handles withdrawn access', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  const id = '84b577fd-5031-4c1a-8d38-fb811eca5c99';
+  const research = { id, name: 'Pesquisa compartilhada' };
+  let shared = true;
+  await page.route(/\/api\/research(?:[/?]|$)/, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/' + id)) {
+      if (!shared) return route.fulfill({ status: 404 });
+      return route.fulfill({
+        json: {
+          data: {
+            ...research,
+            items: [
+              {
+                key: 'work',
+                question: 'O trabalho é bem distribuído?',
+                dimension: 'Organização',
+                status: 'visible',
+                denominator: 10,
+                options: [{ label: 'Sim', count: 10, percentage: 100 }],
+              },
+            ],
+          },
+        },
+      });
+    }
+    const data = shared ? [research] : [];
+    return route.fulfill({
+      json: { data, pagination: { page: 1, pageSize: 10, total: data.length } },
+    });
+  });
+  await enterWorkspace(page);
+  await expect(page.getByLabel('Arquivo do Google Forms (CSV)')).toHaveCount(0);
+  const researchCard = page.getByRole('link', { name: research.name });
+  await expect(researchCard).toHaveAccessibleDescription('Ver indicadores');
+  await expect(researchCard.getByText('Ver indicadores')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+  await researchCard.focus();
+  await researchCard.press('Enter');
+  await expect(page.getByRole('meter', { name: 'Sim' })).toBeVisible();
+  await expect(page.getByText('Respostas recebidas')).toHaveCount(0);
+  shared = false;
+  await page.reload();
+  await expect(
+    page.getByText('Esta pesquisa não está disponível para consulta.'),
+  ).toBeVisible();
+  await expect(page.getByRole('meter')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Voltar para as pesquisas' }).click();
+  await expect(
+    page.getByText('Ainda não há pesquisas compartilhadas com membros.'),
   ).toBeVisible();
 });
 

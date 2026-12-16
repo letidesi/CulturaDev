@@ -10,6 +10,7 @@ async function main() {
   try {
     await db.query('SELECT 1 FROM auth_sessions LIMIT 0');
     await db.query('SELECT 1 FROM research_answers LIMIT 0');
+    await db.query('SELECT shared_with_members FROM research_imports LIMIT 0');
     const oidc = await discoverOidc(settings);
     const app = await createApi(settings, db, oidc);
     await app.listen(settings.PORT, settings.HOST);

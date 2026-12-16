@@ -17,6 +17,7 @@ import {
   importColumnsRequestSchema,
   importListQuerySchema,
   renameImportSchema,
+  shareImportSchema,
 } from '@culturadev/contracts';
 import type { ImportBatch, Questionnaire } from '@culturadev/contracts';
 import type { z } from 'zod';
@@ -32,7 +33,7 @@ import {
 import type { Answers } from './research-csv.js';
 
 const batchColumns =
-  'id, name, created_at AS "createdAt", total_rows AS "totalRows", eligible_rows AS "eligibleRows"';
+  'id, name, created_at AS "createdAt", total_rows AS "totalRows", eligible_rows AS "eligibleRows", shared_with_members AS "sharedWithMembers"';
 
 export class ImportsService {
   constructor(private readonly db: Database) {}
@@ -73,22 +74,22 @@ export class ImportsService {
     });
   }
 
-  async list({
-    page,
-    pageSize,
-    search,
-  }: z.infer<typeof importListQuerySchema>) {
+  async list(
+    { page, pageSize, search }: z.infer<typeof importListQuerySchema>,
+    sharedOnly = false,
+  ) {
     const {
       rows: [result],
     } = await this.db.query<{ total: number; data: ImportBatch[] }>(
       `WITH filtered AS (
-         SELECT ${batchColumns} FROM research_imports WHERE strpos(lower(name), lower($1)) > 0
+         SELECT ${batchColumns} FROM research_imports
+         WHERE strpos(lower(name), lower($1)) > 0 AND (NOT $4::boolean OR shared_with_members)
        ), requested AS (
          SELECT * FROM filtered ORDER BY "createdAt" DESC, id DESC LIMIT $2 OFFSET $3
        )
        SELECT (SELECT count(*)::int FROM filtered) AS total,
          coalesce((SELECT jsonb_agg(requested ORDER BY "createdAt" DESC, id DESC) FROM requested), '[]'::jsonb) AS data`,
-      [search, pageSize, (page - 1) * pageSize],
+      [search, pageSize, (page - 1) * pageSize, sharedOnly],
     );
     return {
       data: result!.data,
@@ -129,20 +130,48 @@ export class ImportsService {
     return result;
   }
 
+  async setVisibility(id: string, sharedWithMembers: boolean) {
+    const {
+      rows: [batch],
+    } = await this.db.query<ImportBatch>(
+      `UPDATE research_imports SET shared_with_members = $2 WHERE id = $1 RETURNING ${batchColumns}`,
+      [id, sharedWithMembers],
+    );
+    if (!batch) throw new ApiProblem('import_not_found', 404);
+    return batch;
+  }
+
   async indicators(id: string) {
+    return (await this.readResults(id, false)).items;
+  }
+
+  async sharedResults(id: string) {
+    const result = await this.readResults(id, true);
+    return {
+      id,
+      name: result.name,
+      items: result.items.filter((item) => item.status === 'visible'),
+    };
+  }
+
+  private async readResults(id: string, sharedOnly: boolean) {
     const {
       rows: [result],
     } = await this.db.query<{
+      name: string;
       questionnaire: Questionnaire;
       answers: Answers[];
     }>(
-      `SELECT questionnaire, coalesce(
+      `SELECT name, questionnaire, coalesce(
         (SELECT jsonb_agg(answers) FROM research_answers WHERE import_id = $1), '[]'::jsonb
-       ) AS answers FROM research_imports WHERE id = $1`,
-      [id],
+       ) AS answers FROM research_imports WHERE id = $1 AND (NOT $2::boolean OR shared_with_members)`,
+      [id, sharedOnly],
     );
     if (!result) throw new ApiProblem('import_not_found', 404);
-    return summarize(result.questionnaire, result.answers);
+    return {
+      name: result.name,
+      items: summarize(result.questionnaire, result.answers),
+    };
   }
 }
 
@@ -190,8 +219,44 @@ export class ImportsController {
     return { data: await this.imports.remove(entityIdSchema.parse(id)) };
   }
 
+  @Patch(':id/visibility')
+  async visibility(@Param('id') id: string, @Body() body: unknown) {
+    const { sharedWithMembers } = shareImportSchema.parse(body);
+    return {
+      data: await this.imports.setVisibility(
+        entityIdSchema.parse(id),
+        sharedWithMembers,
+      ),
+    };
+  }
+
   @Get(':id/indicators')
   async indicators(@Param('id') id: string) {
     return { data: await this.imports.indicators(entityIdSchema.parse(id)) };
+  }
+}
+
+@Controller('research')
+@UseGuards(AuthGuard)
+export class ResearchController {
+  constructor(
+    @Inject(ImportsService) private readonly imports: ImportsService,
+  ) {}
+
+  @Get()
+  async list(@Query() query: unknown) {
+    const result = await this.imports.list(
+      importListQuerySchema.parse(query),
+      true,
+    );
+    return {
+      data: result.data.map(({ id, name }) => ({ id, name })),
+      pagination: result.pagination,
+    };
+  }
+
+  @Get(':id')
+  async detail(@Param('id') id: string) {
+    return { data: await this.imports.sharedResults(entityIdSchema.parse(id)) };
   }
 }
