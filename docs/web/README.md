@@ -1,6 +1,6 @@
 # Interface web
 
-O frontend usa Next.js 16 com App Router, Ant Design e TanStack Query. A tela inicial oferece o acesso OIDC. O callback confirma a sessão e abre a área de trabalho, que exibe o perfil de acesso e permite salvar a preferência de idioma. A área de indicadores exibe um estado vazio até a importação da pesquisa.
+O frontend usa Next.js 16 com App Router, Ant Design e TanStack Query. A tela inicial oferece o acesso OIDC. O callback confirma a sessão e abre a área de trabalho, que exibe o perfil de acesso e permite salvar a preferência de idioma. A conta administrativa também pode gerenciar lotes e consultar os indicadores. [Guia de importação e indicadores](../features/imports.md)
 
 | Rota             | Função                                                                   |
 | ---------------- | ------------------------------------------------------------------------ |

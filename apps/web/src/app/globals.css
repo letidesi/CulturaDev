@@ -286,6 +286,112 @@ a {
   color: var(--success);
 }
 
+.imports-flow,
+.imports-field {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.imports-flow {
+  gap: var(--space-lg);
+  grid-template-columns: minmax(0, 1fr);
+}
+.imports-flow h2 {
+  margin-bottom: 0;
+}
+
+.imports-field input[type='file'],
+.imports-field select {
+  min-width: 0;
+  width: 100%;
+  padding: var(--space-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+}
+
+.import-help {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.import-search {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) max-content;
+  align-items: end;
+  gap: var(--space-sm);
+}
+
+.import-question {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.import-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-sm);
+}
+
+.imports-field :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.imports-table {
+  overflow: auto;
+}
+.imports-table table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.imports-table :is(th, td) {
+  padding: var(--space-sm);
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: start;
+}
+
+.indicator-note {
+  padding: var(--space-lg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--canvas);
+}
+
+.indicator-note p + details {
+  margin-block-start: var(--space-sm);
+}
+
+.indicator-note summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.indicator-theme h3,
+.indicator-item h4 {
+  margin: 0 0 var(--space-sm);
+}
+
+.indicator-item {
+  border-top: 1px solid var(--border-subtle);
+  padding-block: var(--space-lg);
+}
+
+.indicator-item ul {
+  padding-inline-start: 1.2rem;
+}
+.indicator-item meter {
+  display: block;
+  width: min(100%, 22rem);
+  height: 1rem;
+}
+
 @media (max-width: 47rem) {
   .login-layout,
   .account-grid {

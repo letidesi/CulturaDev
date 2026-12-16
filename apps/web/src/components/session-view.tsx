@@ -11,6 +11,7 @@ import type { FormEvent } from 'react';
 import { ApiError } from '../lib/api-client';
 import { languageNames, localeOrDefault } from '../lib/i18n';
 import { useSession } from '../lib/session';
+import { ImportsPanel } from './imports-panel';
 import { sessionKey, useApp } from './providers';
 
 export function SessionView({ callback = false }: { callback?: boolean }) {
@@ -130,13 +131,17 @@ function Workspace({ user }: { user: SessionUser }) {
         <Alert title={text.signOutError} type="error" showIcon />
       )}
 
-      <section
-        className="panel indicators-panel"
-        aria-labelledby="indicators-title"
-      >
-        <h2 id="indicators-title">{text.indicators}</h2>
-        <Empty description={text.empty} />
-      </section>
+      {user.role === 'admin' ? (
+        <ImportsPanel />
+      ) : (
+        <section
+          className="panel indicators-panel"
+          aria-labelledby="indicators-title"
+        >
+          <h2 id="indicators-title">{text.indicators}</h2>
+          <Empty description={text.empty} />
+        </section>
+      )}
 
       <div className="account-grid">
         <section className="panel" aria-labelledby="account-title">

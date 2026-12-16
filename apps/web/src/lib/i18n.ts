@@ -50,7 +50,7 @@ const translations = {
     signOutError: 'Não foi possível confirmar a saída. Tente novamente.',
     indicators: 'Indicadores da pesquisa',
     empty:
-      'Os indicadores estarão disponíveis após a importação das respostas.',
+      'A consulta aos indicadores dos lotes exige acesso de administrador.',
   },
   en: {
     language: 'Interface language',
@@ -86,7 +86,7 @@ const translations = {
     signOut: 'Sign out',
     signOutError: 'We couldn’t confirm sign-out. Try again.',
     indicators: 'Research indicators',
-    empty: 'Indicators will be available after the responses are imported.',
+    empty: 'Viewing batch indicators requires administrator access.',
   },
   es: {
     language: 'Idioma de la interfaz',
@@ -124,7 +124,7 @@ const translations = {
       'No pudimos confirmar el cierre de sesión. Inténtalo de nuevo.',
     indicators: 'Indicadores de la investigación',
     empty:
-      'Los indicadores estarán disponibles cuando se importen las respuestas.',
+      'Consultar los indicadores de los lotes requiere acceso de administrador.',
   },
 } satisfies Record<Locale, Record<string, string>>;
 

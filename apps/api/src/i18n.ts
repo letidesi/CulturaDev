@@ -76,6 +76,11 @@ const statusMessages: Record<number, Translation> = {
     en: 'Resource not found',
     es: 'Recurso no encontrado',
   },
+  409: {
+    'pt-BR': 'Conflito com um recurso existente',
+    en: 'Conflict with an existing resource',
+    es: 'Conflicto con un recurso existente',
+  },
   413: {
     'pt-BR': 'Conteúdo muito grande',
     en: 'Payload too large',
@@ -107,6 +112,39 @@ export function statusTitle(status: number, locale: Locale): string {
   })[locale];
 }
 
-export function invalidFieldMessage(locale: Locale): string {
-  return validationMessage[locale];
+const csvMessages: Record<string, Translation> = {
+  csv_structure: {
+    'pt-BR': 'Revise a estrutura e as aspas do CSV.',
+    en: 'Check the CSV structure and quotes.',
+    es: 'Revise la estructura y las comillas del CSV.',
+  },
+  csv_row_count: {
+    'pt-BR': 'Inclua entre 1 e 2.000 respostas.',
+    en: 'Include between 1 and 2,000 responses.',
+    es: 'Incluya entre 1 y 2.000 respuestas.',
+  },
+  csv_duplicate_header: {
+    'pt-BR': 'Cada cabeçalho precisa ser único.',
+    en: 'Each header must be unique.',
+    es: 'Cada encabezado debe ser único.',
+  },
+  csv_missing_column: {
+    'pt-BR': 'Coluna definida no dicionário ausente no CSV.',
+    en: 'A dictionary column is missing from the CSV.',
+    es: 'Falta una columna del diccionario en el CSV.',
+  },
+  csv_unknown_eligibility: {
+    'pt-BR': 'Use uma opção de elegibilidade do dicionário.',
+    en: 'Use an eligibility option from the dictionary.',
+    es: 'Use una opción de elegibilidad del diccionario.',
+  },
+  csv_unknown_option: {
+    'pt-BR': 'Use apenas as opções previstas no dicionário.',
+    en: 'Use only options listed in the dictionary.',
+    es: 'Use solo las opciones del diccionario.',
+  },
+};
+
+export function invalidFieldMessage(locale: Locale, code = ''): string {
+  return (csvMessages[code] ?? validationMessage)[locale];
 }

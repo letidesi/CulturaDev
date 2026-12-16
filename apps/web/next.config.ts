@@ -18,6 +18,7 @@ if (
 }
 
 const config: NextConfig = {
+  distDir: process.env.CULTURADEV_E2E === '1' ? '.next/e2e' : '.next',
   agentRules: false,
   experimental: { agentUpgrade: false },
   poweredByHeader: false,
