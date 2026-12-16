@@ -1,5 +1,7 @@
+import { Buffer } from 'node:buffer';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import type { ImportBatch } from '@culturadev/contracts';
 
 async function enterWorkspace(page: Page) {
   await page.goto('/');
@@ -39,7 +41,7 @@ test('completes login, refreshes an expired access token and persists locale', a
   ).toBeVisible();
   await expect(
     page.getByText(
-      'Os indicadores estarão disponíveis após a importação das respostas.',
+      'A consulta aos indicadores dos lotes exige acesso de administrador.',
     ),
   ).toBeVisible();
 
@@ -85,6 +87,152 @@ test('coordinates refresh and logout across tabs', async ({
   expect(
     (await context.cookies()).some(({ name }) => name === 'fixture_refresh'),
   ).toBe(false);
+});
+
+test('manages import batches and refreshes indicators without reloading', async ({
+  page,
+}) => {
+  const id = '7b9e261e-aee5-4e83-a782-392dc680dbdd';
+  let batch: ImportBatch | undefined;
+  await page.route('**/api/auth/me?*', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({
+      response,
+      json: { data: { ...body.data, role: 'admin' } },
+    });
+  });
+  await page.route(/\/api\/imports(?:[/?]|$)/, async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const method = request.method();
+    if (url.pathname.endsWith('/columns')) {
+      expect(request.postDataJSON().file).toBe(
+        Buffer.from('Participa,Comunicação\nSim,Boa').toString('base64'),
+      );
+      return route.fulfill({ json: { data: ['Participa', 'Comunicação'] } });
+    }
+    if (url.pathname.endsWith('/indicators')) {
+      return route.fulfill({
+        json: {
+          data: [
+            {
+              key: 'communication',
+              question: 'Comunicação da equipe',
+              dimension: 'Comunicação',
+              status: 'visible',
+              denominator: 10,
+              options: [{ label: 'Boa', count: 5, percentage: 50 }],
+            },
+            {
+              key: 'support',
+              question:
+                'Avalie as afirmações abaixo de acordo com sua experiência profissional. [Posso contar com apoio da equipe.]',
+              dimension: 'Comunicação',
+              status: 'suppressed',
+            },
+          ],
+        },
+      });
+    }
+    if (method === 'POST') {
+      const payload = request.postDataJSON();
+      expect(payload.file).toBeTruthy();
+      expect(payload.questionnaire).toMatchObject({
+        eligibility: { column: 'Participa', yes: ['Sim'], no: 'Não' },
+        questions: [{ column: 'Comunicação', options: ['Boa', 'Regular'] }],
+      });
+      batch = {
+        id,
+        name: payload.name,
+        totalRows: 11,
+        eligibleRows: 10,
+        createdAt: '2026-12-14T12:00:00Z',
+      };
+      return route.fulfill({ status: 201, json: { data: batch } });
+    }
+    if (method === 'PATCH' && batch) {
+      batch.name = request.postDataJSON().name;
+      return route.fulfill({ json: { data: batch } });
+    }
+    if (method === 'DELETE') {
+      batch = undefined;
+      return route.fulfill({ json: { data: { id } } });
+    }
+    const search = url.searchParams.get('search') ?? '';
+    const data = batch?.name.includes(search) ? [batch] : [];
+    return route.fulfill({
+      json: { data, pagination: { page: 1, pageSize: 10, total: data.length } },
+    });
+  });
+
+  await enterWorkspace(page);
+  await expect(page.getByText('Nenhuma importação ainda.')).toBeVisible();
+  await page.getByLabel('Arquivo do Google Forms (CSV)').setInputFiles({
+    name: 'Pesquisa de exemplo.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Participa,Comunicação\nSim,Boa'),
+  });
+  await expect(
+    page.getByRole('textbox', { name: 'Nome da importação', exact: true }),
+  ).toHaveValue('Pesquisa de exemplo');
+  await page
+    .getByLabel('Pergunta que confirma quem pode participar')
+    .selectOption('Participa');
+  await page.getByLabel('Pergunta no arquivo').selectOption('Comunicação');
+  await page
+    .getByLabel('Opções do formulário (uma por linha)')
+    .fill('Boa\nRegular');
+  await page
+    .getByRole('button', { name: 'Salvar respostas e gerar indicadores' })
+    .click();
+  await expect(
+    page.getByRole('cell', { name: 'Pesquisa de exemplo' }),
+  ).toBeVisible();
+  await expect(page.getByText(/Boa · 5 \(50/)).toBeVisible();
+  await expect(
+    page.getByText('Resultados disponíveis para 1 de 2 perguntas.'),
+  ).toBeVisible();
+  await expect(page.getByText(/entre uma e quatro respostas/)).toBeVisible();
+  const protectedQuestion = page.getByText(
+    'Posso contar com apoio da equipe.',
+    { exact: true },
+  );
+  await expect(protectedQuestion).toBeHidden();
+  await page.getByText('Perguntas com resultados protegidos (1)').click();
+  await expect(protectedQuestion).toBeVisible();
+  await expect(page.getByRole('meter')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Renomear' }).click();
+  await page.getByLabel('Novo nome da importação').fill('Pesquisa revisada');
+  await page.getByRole('button', { name: 'Salvar nome' }).click();
+  await expect(
+    page.getByRole('cell', { name: 'Pesquisa revisada' }),
+  ).toBeVisible();
+
+  const search = page.getByRole('searchbox', {
+    name: 'Buscar importações pelo nome',
+  });
+  await search.click();
+  await search.pressSequentially('Outra');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/q=Outra/);
+  await expect(
+    page.getByText('Nenhuma importação corresponde à busca.'),
+  ).toBeVisible();
+  await search.fill('revisada');
+  await page.getByRole('button', { name: 'Buscar' }).click();
+  await expect(page).toHaveURL(/q=revisada/);
+  await page.getByRole('button', { name: 'Excluir' }).click();
+  await page
+    .getByRole('tooltip')
+    .getByRole('button', { name: 'Excluir' })
+    .click();
+  await expect(
+    page.getByText('Nenhuma importação corresponde à busca.'),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Escolha uma importação para ver os indicadores.'),
+  ).toBeVisible();
 });
 
 test('keeps login reachable by keyboard and fits a narrow viewport', async ({

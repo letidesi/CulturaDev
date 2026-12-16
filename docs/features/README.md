@@ -13,3 +13,5 @@ A coleta via Google Forms já foi encerrada. O MVP recebe as respostas exportada
 Os indicadores descrevem as respostas do grupo pesquisado. A avaliação técnica verificará os fluxos com resultados esperados e observados para arquivos válidos e inválidos, persistência, cálculo e painel.
 
 O modelo de importação e as regras de divulgação dependem do dicionário do questionário. Nos testes e na demonstração pública, use dados sintéticos. Mantenha o CSV real e as respostas abertas fora das prévias públicas. Se precisar guardar uma cópia local no diretório do projeto, use `research-data/`, que é ignorado pelo Git.
+
+Consulte o [guia de importação, lotes e indicadores](imports.md) para validar o fluxo e preparar o dicionário.

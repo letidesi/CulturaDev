@@ -9,6 +9,7 @@ async function main() {
   const db = createDatabase(settings.DATABASE_URL);
   try {
     await db.query('SELECT 1 FROM auth_sessions LIMIT 0');
+    await db.query('SELECT 1 FROM research_answers LIMIT 0');
     const oidc = await discoverOidc(settings);
     const app = await createApi(settings, db, oidc);
     await app.listen(settings.PORT, settings.HOST);

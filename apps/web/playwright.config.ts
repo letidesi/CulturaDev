@@ -20,6 +20,7 @@ export default defineConfig({
       command: 'pnpm exec next dev --hostname 127.0.0.1 --port 4310',
       url: 'http://127.0.0.1:4310',
       env: {
+        CULTURADEV_E2E: '1',
         CULTURADEV_API_ORIGIN: 'http://127.0.0.1:4311',
         NEXT_TELEMETRY_DISABLED: '1',
       },

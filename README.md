@@ -6,7 +6,7 @@ O painel terá finalidade exploratória e informativa. Os resultados descrevem a
 
 ## Estado do projeto
 
-O monorepo inclui configuração compartilhada, contratos de API, chaves de cache, tema Ant Design, uma API NestJS e uma interface Next.js para login, sessão e preferências. A importação e os indicadores da pesquisa serão ligados à interface no Passo 5.
+O monorepo inclui configuração compartilhada, contratos de API, chaves de cache, tema Ant Design, uma API NestJS e uma interface Next.js para login, sessão e preferências. Administradores podem importar um CSV com o dicionário do questionário e gerenciar lotes e indicadores. A interface inclui uma demonstração com dados sintéticos.
 
 ## Arquitetura
 
@@ -43,6 +43,7 @@ pnpm test
 - [Design system](docs/design-system/README.md)
 - [Interface web, sessão e testes de navegador](docs/web/README.md)
 - [Escopo e avaliação funcional do TCC](docs/features/README.md)
+- [Importação CSV, gestão de lotes e indicadores](docs/features/imports.md)
 - [Plano de implantação sem Azure](docs/deploy.md)
 
 Projeto acadêmico de Letícia Desiderio, Engenharia de Software, UNINTER. Licença [MIT](LICENSE).

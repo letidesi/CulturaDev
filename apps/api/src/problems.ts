@@ -20,6 +20,7 @@ export class ApiProblem extends HttpException {
   constructor(
     readonly code: string,
     status: number,
+    readonly fields?: { path: string; code: string }[],
   ) {
     super(code, status);
   }
@@ -46,17 +47,24 @@ export class ProblemFilter implements ExceptionFilter {
         : validation
           ? 'validation'
           : undefined;
+    const fields = validation
+      ? error.issues.map((issue) => ({
+          path: issue.path.map(String).join('.'),
+          code: issue.code,
+        }))
+      : error instanceof ApiProblem
+        ? error.fields
+        : undefined;
 
     const problem = problemDetailsSchema.parse({
       title: statusTitle(status, locale),
       status,
       ...(code ? { type: `urn:culturadev:problem:${code}` } : {}),
-      ...(validation
+      ...(fields
         ? {
-            errors: error.issues.map((issue) => ({
-              path: issue.path.map(String).join('.'),
-              code: issue.code,
-              message: invalidFieldMessage(locale),
+            errors: fields.map((issue) => ({
+              ...issue,
+              message: invalidFieldMessage(locale, issue.code),
             })),
           }
         : {}),

@@ -11,6 +11,7 @@ import type { Database } from './db.js';
 import { resolveLocale } from './i18n.js';
 import { ProblemFilter } from './problems.js';
 import type { Settings } from './settings.js';
+import { ImportsController, ImportsService } from './imports.js';
 
 @Controller('health')
 class HealthController {
@@ -31,7 +32,7 @@ export async function createApi(
   const app = await NestFactory.create(
     {
       module: ApiModule,
-      controllers: [HealthController, AuthController],
+      controllers: [HealthController, AuthController, ImportsController],
       providers: [
         AuthGuard,
         { provide: apiSettings, useValue: settings },
@@ -40,6 +41,7 @@ export async function createApi(
           useValue: new AuthService(settings, new SessionStore(db)),
         },
         { provide: OidcFlow, useValue: oidc },
+        { provide: ImportsService, useValue: new ImportsService(db) },
       ],
     },
     {
@@ -60,7 +62,7 @@ export async function createApi(
   app.enableCors({
     origin: settings.WEB_ORIGIN.origin,
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
     allowedHeaders: ['Accept-Language', 'Authorization', 'Content-Type'],
   });
   app.useGlobalFilters(new ProblemFilter());

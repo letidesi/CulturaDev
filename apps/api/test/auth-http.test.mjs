@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import { randomBytes } from 'node:crypto';
 import process from 'node:process';
 import { after, before, test } from 'node:test';
 import { URL, URLSearchParams } from 'node:url';
 import {
+  importBatchResponseSchema,
+  importListResponseSchema,
+  indicatorsResponseSchema,
   authTokenResponseSchema,
   problemDetailsSchema,
   sessionUserResponseSchema,
@@ -415,4 +419,167 @@ test('rejects invalid, expired or missing credentials and uses safe locale fallb
   });
   assert.equal(health.headers.get('content-language'), 'en');
   assert.deepEqual(await health.json(), { data: { status: 'ok' } });
+});
+
+test('imports eligible closed answers, manages the batch and suppresses small groups', async () => {
+  const session = await login('imports-admin');
+  const access = await token(await refresh(session));
+  const headers = { ...bearer(access), 'Content-Type': 'application/json' };
+  const call = (path, method = 'GET', body) =>
+    request('/imports' + path, {
+      method,
+      headers,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  await problem(await request('/imports'), 401, 'auth_required');
+  await problem(await call(''), 403, 'forbidden');
+  await db.query("UPDATE auth_users SET role = 'admin' WHERE id = $1", [
+    decodeJwt(access).sub,
+  ]);
+
+  const questionnaire = {
+    eligibility: { column: 'Elegível?', yes: 'Sim', no: 'Não' },
+    questions: [
+      {
+        key: 'communication',
+        column: 'Escala',
+        dimension: 'Comunicação',
+        kind: 'single',
+        options: ['A', 'B'],
+      },
+      {
+        key: 'support',
+        column: 'Apoios',
+        dimension: 'Apoio',
+        kind: 'multiple',
+        options: ['Equipe', 'Gestão'],
+      },
+      {
+        key: 'rare',
+        column: 'Raro',
+        dimension: 'Perfil',
+        kind: 'single',
+        options: ['A', 'B'],
+      },
+      {
+        key: 'empty',
+        column: 'Vazio',
+        dimension: 'Perfil',
+        kind: 'single',
+        options: ['A', 'B'],
+      },
+    ],
+  };
+  const header = 'Elegível?,Escala,Apoios,Raro,Vazio,Comentário';
+  const requestBody = { name: 'Lote sintético', questionnaire };
+  const rejected = await problem(
+    await call('', 'POST', {
+      ...requestBody,
+      csv: header + '\nSim,inválido,,A,,texto ignorado',
+    }),
+    422,
+    'invalid_csv',
+  );
+  assert.deepEqual(
+    rejected.errors.map(({ path, code }) => ({ path, code })),
+    [{ path: 'csv.2.2', code: 'csv_unknown_option' }],
+  );
+  assert.equal(
+    importListResponseSchema.parse(await (await call('')).json()).pagination
+      .total,
+    0,
+  );
+
+  const csv = [
+    '\uFEFF' + header,
+    'Sim,A,"Equipe, Gestão, Equipe",A,,texto fictício',
+    ...Array(4).fill('Sim,A,"Equipe, Gestão",B,,'),
+    ...Array(5).fill('Sim,B,Equipe,B,,'),
+    'Não,inválido,ignorado,ignorado,,',
+  ].join('\r\n');
+  const file = Buffer.from(csv.slice(1), 'latin1').toString('base64');
+  const columns = await call('/columns', 'POST', { file });
+  assert.deepEqual(await columns.json(), { data: header.split(',') });
+  assert.equal(
+    importListResponseSchema.parse(await (await call('')).json()).pagination
+      .total,
+    0,
+  );
+  const created = await call('', 'POST', { ...requestBody, file });
+  assert.equal(created.status, 201);
+  const { data: batch } = importBatchResponseSchema.parse(await created.json());
+  assert.equal(batch.totalRows, 11);
+  assert.equal(batch.eligibleRows, 10);
+  await problem(
+    await call('', 'POST', { ...requestBody, csv }),
+    409,
+    'duplicate_import',
+  );
+  const list = importListResponseSchema.parse(
+    await (await call('?search=LOTE&pageSize=1')).json(),
+  );
+  assert.equal(list.data[0].id, batch.id);
+  assert.equal(
+    importListResponseSchema.parse(
+      await (await call('?page=2&pageSize=1')).json(),
+    ).data.length,
+    0,
+  );
+  assert.equal(
+    importBatchResponseSchema.parse(await (await call('/' + batch.id)).json())
+      .data.id,
+    batch.id,
+  );
+  const updated = await call('/' + batch.id, 'PATCH', { name: 'Renomeado' });
+  assert.equal(
+    importBatchResponseSchema.parse(await updated.json()).data.name,
+    'Renomeado',
+  );
+
+  const { data: items } = indicatorsResponseSchema.parse(
+    await (await call('/' + batch.id + '/indicators')).json(),
+  );
+  assert.equal(items[0].denominator, 10);
+  assert.deepEqual(
+    items[0].options.map(({ percentage }) => percentage),
+    [50, 50],
+  );
+  assert.deepEqual(
+    items[1].options.map(({ count, percentage }) => [count, percentage]),
+    [
+      [10, 100],
+      [5, 50],
+    ],
+  );
+  assert.deepEqual(items[2], {
+    key: 'rare',
+    question: 'Raro',
+    dimension: 'Perfil',
+    status: 'suppressed',
+  });
+  assert.equal(items[3].status, 'empty');
+  const rows = await db.query(
+    'SELECT answers FROM research_answers WHERE import_id = $1 ORDER BY row_number',
+    [batch.id],
+  );
+  assert.equal(rows.rows.length, 10);
+  assert.deepEqual(rows.rows[0].answers, {
+    communication: ['A'],
+    support: ['Equipe', 'Gestão'],
+    rare: ['A'],
+  });
+  assert.equal((await call('/' + batch.id, 'DELETE')).status, 200);
+  await problem(
+    await call('/' + batch.id + '/indicators'),
+    404,
+    'import_not_found',
+  );
+  assert.equal(
+    (
+      await db.query('SELECT * FROM research_answers WHERE import_id = $1', [
+        batch.id,
+      ])
+    ).rows.length,
+    0,
+  );
 });
