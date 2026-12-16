@@ -8,6 +8,7 @@ import {
   importBatchResponseSchema,
   importListResponseSchema,
   indicatorsResponseSchema,
+  researchReportResponseSchema,
   sharedResearchDetailSchema,
   sharedResearchListSchema,
   authTokenResponseSchema,
@@ -561,6 +562,14 @@ test('imports eligible closed answers, manages the batch and suppresses small gr
     status: 'suppressed',
   });
   assert.equal(items[3].status, 'empty');
+  const reportResponse = await call('/' + batch.id + '/report');
+  const report = await reportResponse.json();
+  assert.deepEqual(researchReportResponseSchema.parse(report), report);
+  assert.deepEqual(report.data, {
+    batch: { ...batch, name: 'Renomeado' },
+    eligibility: questionnaire.eligibility,
+    items,
+  });
   const member = await token(await refresh(await login('research-member')));
   const memberHeaders = {
     ...bearer(member),
@@ -604,6 +613,13 @@ test('imports eligible closed answers, manages the batch and suppresses small gr
   sharedResearchDetailSchema.parse(shared);
   await problem(
     await request('/imports' + researchPath + '/indicators', {
+      headers: memberHeaders,
+    }),
+    403,
+    'forbidden',
+  );
+  await problem(
+    await request('/imports' + researchPath + '/report', {
       headers: memberHeaders,
     }),
     403,

@@ -51,9 +51,15 @@ Importações novas e existentes começam restritas ao administrador. Na linha d
 
 **Retirar acesso** remove a pesquisa da lista de membros e faz o link de consulta retornar `404`. A pesquisa e as respostas armazenadas continuam acessíveis ao administrador. A API aplica o controle de compartilhamento a cada consulta.
 
+## Relatório da pesquisa
+
+Como administrador, abra os indicadores da importação e selecione **Abrir relatório**. O relatório reúne todos os temas da pesquisa, os totais recebidos e elegíveis, o critério de participação e a forma de calcular os percentuais. Os gráficos incluem apenas distribuições que passaram pela regra de privacidade. As perguntas protegidas e sem resposta aparecem como totais no relatório.
+
+Selecione **Imprimir ou salvar PDF** e, no diálogo do navegador, escolha **Salvar como PDF**. O layout de impressão usa papel A4 e omite os controles de navegação. A consulta do relatório usa os dados agregados do lote e a configuração de elegibilidade, sem ler o arquivo original.
+
 ## API
 
-As rotas `/api/imports` exigem o papel `admin`. As rotas `/api/research` exigem autenticação e retornam pesquisas compartilhadas. Os erros usam Problem Details. As consultas do painel administrativo guardam filtro, página e lote selecionado na URL.
+As rotas `/api/imports` exigem o papel `admin`. As rotas `/api/research` exigem autenticação e retornam pesquisas compartilhadas. Os erros usam Problem Details. As consultas do painel administrativo guardam filtro, página e lote selecionado na URL. `GET /api/imports/:id/report` retorna os metadados do lote, os critérios de elegibilidade e os indicadores agregados para o relatório.
 
 | Método e rota                       | Resultado                                                                                                                                   |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |

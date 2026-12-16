@@ -15,14 +15,15 @@ const question = z.strictObject({
   options: z.array(label).min(2).max(30),
   kind: z.enum(['single', 'multiple']),
 });
+const eligibilitySchema = z.strictObject({
+  column: label,
+  yes: z.union([label, z.array(label).min(1).max(10)]),
+  no: label,
+});
 
 export const questionnaireSchema = z
   .strictObject({
-    eligibility: z.strictObject({
-      column: label,
-      yes: z.union([label, z.array(label).min(1).max(10)]),
-      no: label,
-    }),
+    eligibility: eligibilitySchema,
     questions: z.array(question).min(1).max(40),
   })
   .superRefine(({ eligibility, questions }, context) => {
@@ -141,4 +142,12 @@ export const sharedResearchListSchema =
   createPaginatedResponseSchema(sharedResearch);
 export const sharedResearchDetailSchema = createDataResponseSchema(
   sharedResearch.extend({ items: z.array(visibleIndicator) }),
+);
+
+export const researchReportResponseSchema = createDataResponseSchema(
+  z.object({
+    batch,
+    eligibility: eligibilitySchema,
+    items: indicatorsResponseSchema.shape.data,
+  }),
 );
