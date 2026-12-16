@@ -8,6 +8,8 @@ import {
   importBatchResponseSchema,
   importListResponseSchema,
   indicatorsResponseSchema,
+  sharedResearchDetailSchema,
+  sharedResearchListSchema,
   authTokenResponseSchema,
   problemDetailsSchema,
   sessionUserResponseSchema,
@@ -510,6 +512,7 @@ test('imports eligible closed answers, manages the batch and suppresses small gr
   const { data: batch } = importBatchResponseSchema.parse(await created.json());
   assert.equal(batch.totalRows, 11);
   assert.equal(batch.eligibleRows, 10);
+  assert.equal(batch.sharedWithMembers, false);
   await problem(
     await call('', 'POST', { ...requestBody, csv }),
     409,
@@ -558,6 +561,68 @@ test('imports eligible closed answers, manages the batch and suppresses small gr
     status: 'suppressed',
   });
   assert.equal(items[3].status, 'empty');
+  const member = await token(await refresh(await login('research-member')));
+  const memberHeaders = {
+    ...bearer(member),
+    'Content-Type': 'application/json',
+  };
+  const research = (path = '') =>
+    request('/research' + path, { headers: memberHeaders });
+  const researchPath = '/' + batch.id;
+  const visibilityPath = researchPath + '/visibility';
+  await problem(await request('/research'), 401, 'auth_required');
+  await problem(await research(researchPath), 404, 'import_not_found');
+  assert.deepEqual(
+    sharedResearchListSchema.parse(await (await research()).json()).data,
+    [],
+  );
+  await problem(
+    await request('/imports' + visibilityPath, {
+      method: 'PATCH',
+      headers: memberHeaders,
+      body: JSON.stringify({ sharedWithMembers: true }),
+    }),
+    403,
+    'forbidden',
+  );
+  assert.equal(
+    importBatchResponseSchema.parse(
+      await (
+        await call(visibilityPath, 'PATCH', { sharedWithMembers: true })
+      ).json(),
+    ).data.sharedWithMembers,
+    true,
+  );
+  assert.deepEqual(await (await research('?search=renomeado')).json(), {
+    data: [{ id: batch.id, name: 'Renomeado' }],
+    pagination: { page: 1, pageSize: 20, total: 1 },
+  });
+  const shared = await (await research(researchPath)).json();
+  assert.deepEqual(shared, {
+    data: { id: batch.id, name: 'Renomeado', items: items.slice(0, 2) },
+  });
+  sharedResearchDetailSchema.parse(shared);
+  await problem(
+    await request('/imports' + researchPath + '/indicators', {
+      headers: memberHeaders,
+    }),
+    403,
+    'forbidden',
+  );
+  assert.equal(
+    importBatchResponseSchema.parse(
+      await (
+        await call(visibilityPath, 'PATCH', { sharedWithMembers: false })
+      ).json(),
+    ).data.sharedWithMembers,
+    false,
+  );
+  await problem(await research(researchPath), 404, 'import_not_found');
+  assert.equal(
+    sharedResearchListSchema.parse(await (await research()).json()).pagination
+      .total,
+    0,
+  );
   const rows = await db.query(
     'SELECT answers FROM research_answers WHERE import_id = $1 ORDER BY row_number',
     [batch.id],
@@ -569,6 +634,11 @@ test('imports eligible closed answers, manages the batch and suppresses small gr
     rare: ['A'],
   });
   assert.equal((await call('/' + batch.id, 'DELETE')).status, 200);
+  await problem(
+    await call(visibilityPath, 'PATCH', { sharedWithMembers: true }),
+    404,
+    'import_not_found',
+  );
   await problem(
     await call('/' + batch.id + '/indicators'),
     404,

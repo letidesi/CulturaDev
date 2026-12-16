@@ -3,7 +3,7 @@
 import type { SessionUser } from '@culturadev/contracts';
 import { localeSchema, sessionUserResponseSchema } from '@culturadev/contracts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Empty, Skeleton } from 'antd';
+import { Alert, Button, Skeleton } from 'antd';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -12,6 +12,7 @@ import { ApiError } from '../lib/api-client';
 import { languageNames, localeOrDefault } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { ImportsPanel } from './imports-panel';
+import { MemberResearch } from './member-research';
 import { sessionKey, useApp } from './providers';
 
 export function SessionView({ callback = false }: { callback?: boolean }) {
@@ -131,17 +132,7 @@ function Workspace({ user }: { user: SessionUser }) {
         <Alert title={text.signOutError} type="error" showIcon />
       )}
 
-      {user.role === 'admin' ? (
-        <ImportsPanel />
-      ) : (
-        <section
-          className="panel indicators-panel"
-          aria-labelledby="indicators-title"
-        >
-          <h2 id="indicators-title">{text.indicators}</h2>
-          <Empty description={text.empty} />
-        </section>
-      )}
+      {user.role === 'admin' ? <ImportsPanel /> : <MemberResearch />}
 
       <div className="account-grid">
         <section className="panel" aria-labelledby="account-title">

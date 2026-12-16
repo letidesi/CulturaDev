@@ -17,7 +17,8 @@ export function ImportIndicators({
   locale,
 }: {
   items: Items;
-  batch: ImportBatch;
+  batch: Pick<ImportBatch, 'name'> &
+    Partial<Pick<ImportBatch, 'totalRows' | 'eligibleRows'>>;
   locale: keyof typeof importText;
 }) {
   const text = importText[locale];
@@ -48,16 +49,18 @@ export function ImportIndicators({
     <>
       <div className="indicator-overview">
         <h3>{batch.name}</h3>
-        <dl className="indicator-totals">
-          <div>
-            <dt>{text.received}</dt>
-            <dd>{number.format(batch.totalRows)}</dd>
-          </div>
-          <div>
-            <dt>{text.eligibleTotal}</dt>
-            <dd>{number.format(batch.eligibleRows)}</dd>
-          </div>
-        </dl>
+        {batch.totalRows !== undefined && batch.eligibleRows !== undefined && (
+          <dl className="indicator-totals">
+            <div>
+              <dt>{text.received}</dt>
+              <dd>{number.format(batch.totalRows)}</dd>
+            </div>
+            <div>
+              <dt>{text.eligibleTotal}</dt>
+              <dd>{number.format(batch.eligibleRows)}</dd>
+            </div>
+          </dl>
+        )}
       </div>
       {allThemes.length > 1 && (
         <label className="imports-field indicator-filter">

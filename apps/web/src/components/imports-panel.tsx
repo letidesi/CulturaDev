@@ -10,6 +10,7 @@ import {
   importListResponseSchema,
   indicatorsResponseSchema,
   renameImportSchema,
+  shareImportSchema,
 } from '@culturadev/contracts';
 import type { ImportBatch } from '@culturadev/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -143,6 +144,24 @@ export function ImportsPanel() {
     },
     onError: needsLogin,
   });
+  const visibility = useMutation({
+    mutationFn: ({
+      id,
+      sharedWithMembers,
+    }: Pick<ImportBatch, 'id' | 'sharedWithMembers'>) =>
+      api.request(`/api/imports/${id}/visibility`, importBatchResponseSchema, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(shareImportSchema.parse({ sharedWithMembers })),
+      }),
+    async onSuccess({ data }) {
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: keys.lists() }),
+        cache.invalidateQueries({ queryKey: keys.detailById(data.id) }),
+      ]);
+    },
+    onError: needsLogin,
+  });
   const remove = useMutation({
     mutationFn: (id: string) =>
       api.request(`/api/imports/${id}`, removed, { method: 'DELETE' }),
@@ -248,7 +267,11 @@ export function ImportsPanel() {
   const error = create.error;
   const fieldErrors =
     error instanceof ApiError ? error.problem?.errors : undefined;
-  const busy = create.isPending || rename.isPending || remove.isPending;
+  const busy =
+    create.isPending ||
+    rename.isPending ||
+    remove.isPending ||
+    visibility.isPending;
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
 
   return (
@@ -391,6 +414,7 @@ export function ImportsPanel() {
                 <tr>
                   <th scope="col">{text.name}</th>
                   <th scope="col">{text.rows}</th>
+                  <th scope="col">{text.visibility}</th>
                   <th scope="col">{text.actions}</th>
                 </tr>
               </thead>
@@ -400,6 +424,9 @@ export function ImportsPanel() {
                     <td>{batch.name}</td>
                     <td>{number.format(batch.totalRows)}</td>
                     <td>
+                      {batch.sharedWithMembers ? text.shared : text.restricted}
+                    </td>
+                    <td>
                       <div className="preferences-actions">
                         <Button
                           aria-pressed={selected === batch.id}
@@ -407,6 +434,29 @@ export function ImportsPanel() {
                         >
                           {text.view}
                         </Button>
+                        <Popconfirm
+                          title={
+                            batch.sharedWithMembers
+                              ? text.restrictConfirm
+                              : text.shareConfirm
+                          }
+                          okText={
+                            batch.sharedWithMembers ? text.restrict : text.share
+                          }
+                          cancelText={text.cancel}
+                          onConfirm={() =>
+                            visibility.mutate({
+                              id: batch.id,
+                              sharedWithMembers: !batch.sharedWithMembers,
+                            })
+                          }
+                        >
+                          <Button disabled={busy}>
+                            {batch.sharedWithMembers
+                              ? text.restrict
+                              : text.share}
+                          </Button>
+                        </Popconfirm>
                         <Button
                           disabled={busy}
                           onClick={() =>
@@ -498,7 +548,7 @@ export function ImportsPanel() {
             </Button>
           </form>
         )}
-        {(rename.isError || remove.isError) && (
+        {(rename.isError || remove.isError || visibility.isError) && (
           <Alert type="error" title={text.error} />
         )}
       </section>

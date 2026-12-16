@@ -48,9 +48,6 @@ const translations = {
     saveError: 'Não foi possível salvar o idioma. Tente novamente.',
     signOut: 'Sair da sessão',
     signOutError: 'Não foi possível confirmar a saída. Tente novamente.',
-    indicators: 'Indicadores da pesquisa',
-    empty:
-      'A consulta aos indicadores dos lotes exige acesso de administrador.',
   },
   en: {
     language: 'Interface language',
@@ -85,8 +82,6 @@ const translations = {
     saveError: 'We couldn’t save the language. Try again.',
     signOut: 'Sign out',
     signOutError: 'We couldn’t confirm sign-out. Try again.',
-    indicators: 'Research indicators',
-    empty: 'Viewing batch indicators requires administrator access.',
   },
   es: {
     language: 'Idioma de la interfaz',
@@ -122,9 +117,6 @@ const translations = {
     signOut: 'Cerrar sesión',
     signOutError:
       'No pudimos confirmar el cierre de sesión. Inténtalo de nuevo.',
-    indicators: 'Indicadores de la investigación',
-    empty:
-      'Consultar los indicadores de los lotes requiere acceso de administrador.',
   },
 } satisfies Record<Locale, Record<string, string>>;
 

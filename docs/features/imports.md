@@ -45,18 +45,27 @@ O TCC também prevê análise temática da pergunta aberta e das respostas perso
 - PostgreSQL guarda metadados do lote, a impressão digital do CSV, o dicionário e as opções fechadas mapeadas. O arquivo bruto, as colunas de identificação e as respostas livres fora do dicionário não são persistidos pelo importador. A API não tem rota de leitura das respostas individuais.
 - O mesmo conteúdo CSV é rejeitado enquanto seu lote existir. A checagem não deduplica participantes entre exportações distintas. Ao excluir um lote, o sistema apaga as respostas vinculadas. Para corrigir o conteúdo de um lote, exclua-o e importe a versão corrigida.
 
+## Consulta para membros
+
+Importações novas e existentes começam restritas ao administrador. Na linha da pesquisa, escolha **Compartilhar** e confirme para disponibilizar os indicadores agregados a todos os membros autenticados. No painel de membros, cada pesquisa compartilhada aparece em um cartão com a ação **Ver indicadores**. A consulta mostra as perguntas com distribuição exibível, seus temas, denominadores por item, frequências e percentuais. O painel administrativo concentra os totais da importação, as perguntas protegidas e as ações sobre o CSV.
+
+**Retirar acesso** remove a pesquisa da lista de membros e faz o link de consulta retornar `404`. A pesquisa e as respostas armazenadas continuam acessíveis ao administrador. A API aplica o controle de compartilhamento a cada consulta.
+
 ## API
 
-As rotas exigem o papel `admin`. Os erros usam Problem Details. As consultas do painel guardam filtro, página e lote selecionado na URL.
+As rotas `/api/imports` exigem o papel `admin`. As rotas `/api/research` exigem autenticação e retornam pesquisas compartilhadas. Os erros usam Problem Details. As consultas do painel administrativo guardam filtro, página e lote selecionado na URL.
 
-| Método e rota                     | Resultado                                                                                                                                   |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/imports/columns`       | Recebe `{ file }` em Base64 e retorna os cabeçalhos para montar o formulário.                                                               |
-| `POST /api/imports`               | Recebe `{ name, file, questionnaire }` para arquivos em Base64 ou `{ name, csv, questionnaire }` para texto e cria o lote com status `201`. |
-| `GET /api/imports`                | Lista lotes com `search`, `page` e `pageSize`.                                                                                              |
-| `GET /api/imports/:id`            | Retorna metadados do lote.                                                                                                                  |
-| `PATCH /api/imports/:id`          | Recebe `{ name }` e atualiza o nome.                                                                                                        |
-| `DELETE /api/imports/:id`         | Exclui o lote e retorna seu identificador.                                                                                                  |
-| `GET /api/imports/:id/indicators` | Retorna cada item como `visible`, `empty` ou `suppressed`.                                                                                  |
+| Método e rota                       | Resultado                                                                                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/imports/columns`         | Recebe `{ file }` em Base64 e retorna os cabeçalhos para montar o formulário.                                                               |
+| `POST /api/imports`                 | Recebe `{ name, file, questionnaire }` para arquivos em Base64 ou `{ name, csv, questionnaire }` para texto e cria o lote com status `201`. |
+| `GET /api/imports`                  | Lista lotes com `search`, `page` e `pageSize`.                                                                                              |
+| `GET /api/imports/:id`              | Retorna metadados do lote.                                                                                                                  |
+| `PATCH /api/imports/:id`            | Recebe `{ name }` e atualiza o nome.                                                                                                        |
+| `DELETE /api/imports/:id`           | Exclui o lote e retorna seu identificador.                                                                                                  |
+| `GET /api/imports/:id/indicators`   | Retorna cada item como `visible`, `empty` ou `suppressed`.                                                                                  |
+| `PATCH /api/imports/:id/visibility` | Recebe `{ sharedWithMembers }` e atualiza o acesso dos membros.                                                                             |
+| `GET /api/research`                 | Lista os nomes e identificadores das pesquisas compartilhadas com paginação.                                                                |
+| `GET /api/research/:id`             | Retorna o nome e os indicadores exibíveis de uma pesquisa compartilhada ou `404` quando indisponível.                                       |
 
 Os códigos esperados incluem `401` sem sessão, `403` para membros, `404` para lote inexistente, `409` para CSV já importado e `422` para dados inválidos. Aplique as migrações conforme o [guia da API](../api/README.md). Execute `pnpm verify` e `pnpm --filter @culturadev/web test:e2e` para conferir a etapa.

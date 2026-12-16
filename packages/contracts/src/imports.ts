@@ -89,6 +89,9 @@ export const createImportSchema = z.union([
   z.strictObject({ ...importDetails, file: importFileSchema }),
 ]);
 export const renameImportSchema = z.strictObject({ name });
+export const shareImportSchema = z.strictObject({
+  sharedWithMembers: z.boolean(),
+});
 export const importListQuerySchema = paginationQuerySchema.extend({
   page: paginationQuerySchema.shape.page.pipe(z.int().max(1_000_000)),
   search: z.string().trim().max(100).default(''),
@@ -100,6 +103,7 @@ const batch = z.object({
   createdAt: z.iso.datetime({ offset: true }),
   totalRows: z.int().nonnegative(),
   eligibleRows: z.int().nonnegative(),
+  sharedWithMembers: z.boolean(),
 });
 export type ImportBatch = z.infer<typeof batch>;
 export const importBatchResponseSchema = createDataResponseSchema(batch);
@@ -110,23 +114,31 @@ const indicatorIdentity = z.object({
   question: label,
   dimension: label,
 });
+const visibleIndicator = indicatorIdentity.extend({
+  status: z.literal('visible'),
+  format: z.literal('agreement_grouped').optional(),
+  denominator: z.int().positive(),
+  options: z.array(
+    z.object({
+      label,
+      count: z.int().nonnegative(),
+      percentage: z.number().min(0).max(100),
+    }),
+  ),
+});
 export const indicatorsResponseSchema = createDataResponseSchema(
   z.array(
     z.discriminatedUnion('status', [
       indicatorIdentity.extend({ status: z.literal('empty') }),
       indicatorIdentity.extend({ status: z.literal('suppressed') }),
-      indicatorIdentity.extend({
-        status: z.literal('visible'),
-        format: z.literal('agreement_grouped').optional(),
-        denominator: z.int().positive(),
-        options: z.array(
-          z.object({
-            label,
-            count: z.int().nonnegative(),
-            percentage: z.number().min(0).max(100),
-          }),
-        ),
-      }),
+      visibleIndicator,
     ]),
   ),
+);
+
+const sharedResearch = batch.pick({ id: true, name: true });
+export const sharedResearchListSchema =
+  createPaginatedResponseSchema(sharedResearch);
+export const sharedResearchDetailSchema = createDataResponseSchema(
+  sharedResearch.extend({ items: z.array(visibleIndicator) }),
 );
