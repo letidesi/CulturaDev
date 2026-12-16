@@ -15,6 +15,7 @@ import {
 import type { ImportBatch } from '@culturadev/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Empty, Input, Popconfirm, Skeleton } from 'antd';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -22,6 +23,7 @@ import { z } from 'zod';
 import { ApiError } from '../lib/api-client';
 import { demoCsv, demoQuestionnaire } from '../lib/demo-import';
 import { importText } from '../lib/import-text';
+import { reportText } from '../lib/report-text';
 import { matchResearchQuestionnaire } from '../lib/research-questionnaire';
 import { ImportQuestions } from './import-questions';
 import { ImportIndicators } from './import-indicators';
@@ -573,12 +575,20 @@ export function ImportsPanel() {
             }
           />
         ) : (
-          <ImportIndicators
-            key={detail.data.batch.id}
-            batch={detail.data.batch}
-            items={detail.data.items}
-            locale={locale}
-          />
+          <>
+            <Link
+              className="report-link"
+              href={`/workspace/report?batch=${detail.data.batch.id}`}
+            >
+              {reportText[locale].open}
+            </Link>
+            <ImportIndicators
+              key={detail.data.batch.id}
+              batch={detail.data.batch}
+              items={detail.data.items}
+              locale={locale}
+            />
+          </>
         )}
       </section>
     </>

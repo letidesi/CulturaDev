@@ -466,6 +466,92 @@ a {
   height: 1rem;
 }
 
+.research-report {
+  display: grid;
+  gap: var(--space-xl);
+}
+
+.report-link {
+  justify-self: start;
+  font-weight: 600;
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+}
+
+.report-research-name {
+  font-size: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.report-method {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.report-method dt {
+  font-weight: 600;
+}
+
+.report-method dl {
+  display: grid;
+  gap: var(--space-sm);
+  margin-block-end: var(--space-sm);
+}
+
+@media print {
+  @page research-report {
+    size: A4;
+    margin: 16mm;
+  }
+
+  body:has(.research-report) {
+    background: white;
+  }
+
+  body:has(.research-report) :is(.site-header, .skip-link),
+  .research-report .report-actions {
+    display: none;
+  }
+
+  body:has(.research-report) .site-main {
+    width: 100%;
+    margin: 0;
+  }
+
+  .research-report {
+    display: block;
+    page: research-report;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    print-color-adjust: exact;
+  }
+
+  .research-report .imports-flow {
+    display: block;
+  }
+
+  .research-report :is(h2, h3, h4) {
+    break-after: avoid;
+  }
+
+  .research-report > :is(header, section),
+  .research-report .indicator-overview {
+    margin-block-end: var(--space-lg);
+  }
+
+  .research-report :is(.indicator-item, .indicator-note, .report-method) {
+    break-inside: avoid;
+  }
+}
+
 @media (max-width: 47rem) {
   .login-layout,
   .account-grid {

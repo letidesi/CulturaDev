@@ -15,11 +15,13 @@ export function ImportIndicators({
   items,
   batch,
   locale,
+  report = false,
 }: {
   items: Items;
   batch: Pick<ImportBatch, 'name'> &
     Partial<Pick<ImportBatch, 'totalRows' | 'eligibleRows'>>;
   locale: keyof typeof importText;
+  report?: boolean;
 }) {
   const text = importText[locale];
   const [themeIndex, setThemeIndex] = useState(-1);
@@ -48,7 +50,7 @@ export function ImportIndicators({
   return (
     <>
       <div className="indicator-overview">
-        <h3>{batch.name}</h3>
+        {!report && <h3>{batch.name}</h3>}
         {batch.totalRows !== undefined && batch.eligibleRows !== undefined && (
           <dl className="indicator-totals">
             <div>
@@ -62,7 +64,7 @@ export function ImportIndicators({
           </dl>
         )}
       </div>
-      {allThemes.length > 1 && (
+      {!report && allThemes.length > 1 && (
         <label className="imports-field indicator-filter">
           {text.filterTheme}
           <select
@@ -96,29 +98,38 @@ export function ImportIndicators({
       </p>
       {withheld.length > 0 && (
         <div className="indicator-note">
-          <p>{text.privacyRule}</p>
-          <details>
+          {!report && <p>{text.privacyRule}</p>}
+          {report ? (
+            <p>{text.withheldQuestions(number.format(withheld.length))}</p>
+          ) : (
+            <details>
+              <summary>
+                {text.withheldQuestions(number.format(withheld.length))}
+              </summary>
+              <ul>
+                {withheld.map((item) => (
+                  <li key={item.key}>{questionTitle(item.question)}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+      )}
+      {empty.length > 0 &&
+        (report ? (
+          <p>{text.emptyQuestions(number.format(empty.length))}</p>
+        ) : (
+          <details className="indicator-note">
             <summary>
-              {text.withheldQuestions(number.format(withheld.length))}
+              {text.emptyQuestions(number.format(empty.length))}
             </summary>
             <ul>
-              {withheld.map((item) => (
+              {empty.map((item) => (
                 <li key={item.key}>{questionTitle(item.question)}</li>
               ))}
             </ul>
           </details>
-        </div>
-      )}
-      {empty.length > 0 && (
-        <details className="indicator-note">
-          <summary>{text.emptyQuestions(number.format(empty.length))}</summary>
-          <ul>
-            {empty.map((item) => (
-              <li key={item.key}>{questionTitle(item.question)}</li>
-            ))}
-          </ul>
-        </details>
-      )}
+        ))}
       {[...themes].map(([theme, group]) => (
         <div className="indicator-theme" key={theme}>
           {theme && <h3>{theme}</h3>}

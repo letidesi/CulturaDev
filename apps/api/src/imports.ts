@@ -149,28 +149,35 @@ export class ImportsService {
     const result = await this.readResults(id, true);
     return {
       id,
-      name: result.name,
+      name: result.batch.name,
       items: result.items.filter((item) => item.status === 'visible'),
     };
+  }
+
+  async report(id: string) {
+    return this.readResults(id, false);
   }
 
   private async readResults(id: string, sharedOnly: boolean) {
     const {
       rows: [result],
-    } = await this.db.query<{
-      name: string;
-      questionnaire: Questionnaire;
-      answers: Answers[];
-    }>(
-      `SELECT name, questionnaire, coalesce(
+    } = await this.db.query<
+      ImportBatch & {
+        questionnaire: Questionnaire;
+        answers: Answers[];
+      }
+    >(
+      `SELECT ${batchColumns}, questionnaire, coalesce(
         (SELECT jsonb_agg(answers) FROM research_answers WHERE import_id = $1), '[]'::jsonb
        ) AS answers FROM research_imports WHERE id = $1 AND (NOT $2::boolean OR shared_with_members)`,
       [id, sharedOnly],
     );
     if (!result) throw new ApiProblem('import_not_found', 404);
+    const { questionnaire, answers, ...batch } = result;
     return {
-      name: result.name,
-      items: summarize(result.questionnaire, result.answers),
+      batch,
+      eligibility: questionnaire.eligibility,
+      items: summarize(questionnaire, answers),
     };
   }
 }
@@ -233,6 +240,14 @@ export class ImportsController {
   @Get(':id/indicators')
   async indicators(@Param('id') id: string) {
     return { data: await this.imports.indicators(entityIdSchema.parse(id)) };
+  }
+
+  @Get(':id/report')
+  async report(@Param('id') id: string) {
+    const { batch, eligibility, items } = await this.imports.report(
+      entityIdSchema.parse(id),
+    );
+    return { data: { batch, eligibility, items } };
   }
 }
 

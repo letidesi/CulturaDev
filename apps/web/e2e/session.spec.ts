@@ -110,6 +110,30 @@ test('manages import batches and refreshes indicators without reloading', async 
       );
       return route.fulfill({ json: { data: ['Participa', 'Comunicação'] } });
     }
+    if (url.pathname.endsWith('/report')) {
+      return route.fulfill({
+        json: {
+          data: {
+            batch,
+            eligibility: {
+              column: 'Você atua no setor?',
+              yes: ['Sim', 'Já atuei'],
+              no: 'Não',
+            },
+            items: [
+              {
+                key: 'communication',
+                question: 'Comunicação da equipe',
+                dimension: 'Comunicação',
+                status: 'visible',
+                denominator: 10,
+                options: [{ label: 'Boa', count: 5, percentage: 50 }],
+              },
+            ],
+          },
+        },
+      });
+    }
     if (url.pathname.endsWith('/indicators')) {
       return route.fulfill({
         json: {
@@ -263,6 +287,39 @@ test('manages import batches and refreshes indicators without reloading', async 
   ).toBeVisible();
   await expect(confirmation).toBeHidden();
 
+  await page.getByRole('link', { name: 'Abrir relatório' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Relatório da pesquisa' }),
+  ).toBeVisible();
+  await expect(page.getByText('Você atua no setor?')).toBeVisible();
+  await expect(page.getByText('Sim e Já atuei')).toBeVisible();
+  await expect(page.getByText(/respostas válidas da pergunta/)).toBeVisible();
+  await expect(page.getByRole('meter', { name: 'Boa' })).toBeVisible();
+  await page.evaluate(() => {
+    window.print = () => {
+      document.documentElement.dataset.reportPrint = 'requested';
+    };
+  });
+  await page.getByRole('button', { name: 'Imprimir ou salvar PDF' }).click();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-report-print',
+    'requested',
+  );
+  await page.emulateMedia({ media: 'print' });
+  await expect(
+    page.getByRole('button', { name: 'Imprimir ou salvar PDF' }),
+  ).toBeHidden();
+  await expect(
+    page.getByRole('heading', { name: 'Metodologia' }),
+  ).toBeVisible();
+  const pdf = await page.pdf({
+    preferCSSPageSize: true,
+    printBackground: true,
+  });
+  expect(pdf.subarray(0, 4).toString()).toBe('%PDF');
+  await page.emulateMedia({ media: 'screen' });
+  await page.getByRole('link', { name: 'Voltar aos indicadores' }).click();
+
   const search = page.getByRole('searchbox', {
     name: 'Buscar importações pelo nome',
   });
@@ -345,6 +402,13 @@ test('lets a member open shared charts and handles withdrawn access', async ({
   await expect(
     page.getByText('Ainda não há pesquisas compartilhadas com membros.'),
   ).toBeVisible();
+  await page.goto(`/workspace/report?batch=${id}`);
+  await expect(
+    page.getByText('O relatório requer acesso de administrador.'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Imprimir ou salvar PDF' }),
+  ).toHaveCount(0);
 });
 
 test('keeps login reachable by keyboard and fits a narrow viewport', async ({
