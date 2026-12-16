@@ -364,6 +364,36 @@ a {
   background: var(--canvas);
 }
 
+.indicator-overview h3 {
+  margin: 0 0 var(--space-lg);
+  overflow-wrap: anywhere;
+}
+
+.indicator-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-sm);
+}
+
+.indicator-totals > div {
+  padding: var(--space-lg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+
+.indicator-totals dd {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.indicator-filter {
+  max-width: 30rem;
+}
+
+.indicator-scale {
+  color: var(--text-secondary);
+}
+
 .indicator-note p + details {
   margin-block-start: var(--space-sm);
 }

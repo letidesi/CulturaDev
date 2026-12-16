@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { test } from 'node:test';
-import { decodeResearchFile, parseResearchCsv } from '../dist/research-csv.js';
+import { agreementScale } from '@culturadev/contracts';
+import {
+  decodeResearchFile,
+  parseResearchCsv,
+  summarize,
+} from '../dist/research-csv.js';
 
 test('decodes original bytes in UTF-8, UTF-16 with BOM and Windows-1252', () => {
   const csv = 'Atuação,Equipe\nSim,A';
@@ -53,6 +58,40 @@ test('includes both current and former software professionals', () => {
   assert.deepEqual(
     result.accepted.map(({ answers }) => answers.team),
     [['A'], ['B']],
+  );
+});
+
+test('applies the privacy threshold after grouping an agreement scale', () => {
+  const rules = {
+    ...questionnaire,
+    questions: [
+      { ...questionnaire.questions[0], options: [...agreementScale].reverse() },
+    ],
+  };
+  const records = [2, 3, 0, 4, 1].flatMap((count, index) =>
+    Array.from({ length: count }, () => ({ team: [agreementScale[index]] })),
+  );
+  assert.deepEqual(summarize(rules, [...records, {}])[0], {
+    key: 'team',
+    question: 'Equipe',
+    dimension: 'Trabalho',
+    status: 'visible',
+    format: 'agreement_grouped',
+    denominator: 10,
+    options: [
+      { label: 'Discorda', count: 5, percentage: 50 },
+      { label: 'Neutro', count: 0, percentage: 0 },
+      { label: 'Concorda', count: 5, percentage: 50 },
+    ],
+  });
+  assert.deepEqual(
+    summarize(rules, [...records, { team: [agreementScale[2]] }])[0],
+    {
+      key: 'team',
+      question: 'Equipe',
+      dimension: 'Trabalho',
+      status: 'suppressed',
+    },
   );
 });
 

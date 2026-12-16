@@ -60,10 +60,19 @@ export const importText = {
     newName: 'Novo nome da importação',
     save: 'Salvar nome',
     indicators: 'Indicadores da pesquisa',
+    received: 'Respostas recebidas',
+    eligibleTotal: 'Respostas elegíveis',
+    filterTheme: 'Resultados por tema',
+    allThemes: 'Todos os temas',
+    otherQuestions: 'Outras perguntas',
+    themeOption: (name: string, visible: string, total: string) =>
+      `${name} (${visible} de ${total} com resultados)`,
+    groupedAgreement:
+      'Concordância parcial e total aparecem juntas. O mesmo vale para as opções de discordância.',
     selectBatch: 'Escolha uma importação para ver os indicadores.',
     denominator: 'Respostas válidas',
     indicatorSummary: (visible: string, total: string) =>
-      `Resultados disponíveis para ${visible} de ${total} perguntas.`,
+      `Resultados disponíveis para ${visible} de ${total} ${total === '1' ? 'pergunta' : 'perguntas'}.`,
     privacyRule:
       'Por privacidade, o painel oculta a distribuição se houver menos de cinco respostas válidas na pergunta ou se alguma opção tiver entre uma e quatro respostas.',
     withheldQuestions: (count: string) =>
@@ -132,10 +141,19 @@ export const importText = {
     newName: 'New import name',
     save: 'Save name',
     indicators: 'Research indicators',
+    received: 'Responses received',
+    eligibleTotal: 'Eligible responses',
+    filterTheme: 'Results by topic',
+    allThemes: 'All topics',
+    otherQuestions: 'Other questions',
+    themeOption: (name: string, visible: string, total: string) =>
+      `${name} (${visible} of ${total} with results)`,
+    groupedAgreement:
+      'Each group combines partial and strong agreement or disagreement.',
     selectBatch: 'Choose an import to view its results.',
     denominator: 'Valid responses',
     indicatorSummary: (visible: string, total: string) =>
-      `Results available for ${visible} of ${total} questions.`,
+      `Results available for ${visible} of ${total} ${total === '1' ? 'question' : 'questions'}.`,
     privacyRule:
       'For privacy, the dashboard hides a distribution when a question has fewer than five valid responses or any option has one to four responses.',
     withheldQuestions: (count: string) =>
@@ -204,10 +222,19 @@ export const importText = {
     newName: 'Nuevo nombre de la importación',
     save: 'Guardar nombre',
     indicators: 'Indicadores de la investigación',
+    received: 'Respuestas recibidas',
+    eligibleTotal: 'Respuestas elegibles',
+    filterTheme: 'Resultados por tema',
+    allThemes: 'Todos los temas',
+    otherQuestions: 'Otras preguntas',
+    themeOption: (name: string, visible: string, total: string) =>
+      `${name} (${visible} de ${total} con resultados)`,
+    groupedAgreement:
+      'Cada grupo reúne las respuestas de acuerdo o desacuerdo parcial y total.',
     selectBatch: 'Elige una importación para ver sus indicadores.',
     denominator: 'Respuestas válidas',
     indicatorSummary: (visible: string, total: string) =>
-      `Resultados disponibles para ${visible} de ${total} preguntas.`,
+      `Resultados disponibles para ${visible} de ${total} ${total === '1' ? 'pregunta' : 'preguntas'}.`,
     privacyRule:
       'Por privacidad, el panel oculta la distribución si una pregunta tiene menos de cinco respuestas válidas o si alguna opción tiene entre una y cuatro respuestas.',
     withheldQuestions: (count: string) =>

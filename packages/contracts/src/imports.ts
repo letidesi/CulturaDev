@@ -64,6 +64,14 @@ export const questionnaireSchema = z
   });
 export type Questionnaire = z.infer<typeof questionnaireSchema>;
 
+export const agreementScale = [
+  'Discordo totalmente',
+  'Discordo parcialmente',
+  'Nem concordo nem discordo',
+  'Concordo parcialmente',
+  'Concordo totalmente',
+] as const;
+
 export const importFileSchema = z.base64().min(4).max(80_000);
 export const importColumnsRequestSchema = z.strictObject({
   file: importFileSchema,
@@ -109,6 +117,7 @@ export const indicatorsResponseSchema = createDataResponseSchema(
       indicatorIdentity.extend({ status: z.literal('suppressed') }),
       indicatorIdentity.extend({
         status: z.literal('visible'),
+        format: z.literal('agreement_grouped').optional(),
         denominator: z.int().positive(),
         options: z.array(
           z.object({

@@ -1,29 +1,44 @@
-import type { indicatorsResponseSchema } from '@culturadev/contracts';
+import type {
+  ImportBatch,
+  indicatorsResponseSchema,
+} from '@culturadev/contracts';
+import { useState } from 'react';
 import type { z } from 'zod';
 import { importText } from '../lib/import-text';
 import { questionTitle } from '../lib/research-questionnaire';
 
 type Items = z.infer<typeof indicatorsResponseSchema>['data'];
+const themeOf = (item: Items[number]) =>
+  item.dimension === item.question ? '' : item.dimension;
 
 export function ImportIndicators({
   items,
+  batch,
   locale,
 }: {
   items: Items;
+  batch: ImportBatch;
   locale: keyof typeof importText;
 }) {
   const text = importText[locale];
+  const [themeIndex, setThemeIndex] = useState(-1);
+  const allThemes = [...new Set(items.map(themeOf))];
+  const selected = allThemes[themeIndex];
+  const scoped =
+    selected === undefined
+      ? items
+      : items.filter((item) => themeOf(item) === selected);
   const number = new Intl.NumberFormat(locale);
   const percent = new Intl.NumberFormat(locale, {
     style: 'percent',
     maximumFractionDigits: 2,
   });
-  const visible = items.filter((item) => item.status === 'visible');
-  const withheld = items.filter((item) => item.status === 'suppressed');
-  const empty = items.filter((item) => item.status === 'empty');
+  const visible = scoped.filter((item) => item.status === 'visible');
+  const withheld = scoped.filter((item) => item.status === 'suppressed');
+  const empty = scoped.filter((item) => item.status === 'empty');
   const themes = new Map<string, typeof visible>();
   for (const item of visible) {
-    const theme = item.dimension === item.question ? '' : item.dimension;
+    const theme = themeOf(item);
     const group = themes.get(theme) ?? [];
     group.push(item);
     themes.set(theme, group);
@@ -31,10 +46,49 @@ export function ImportIndicators({
 
   return (
     <>
+      <div className="indicator-overview">
+        <h3>{batch.name}</h3>
+        <dl className="indicator-totals">
+          <div>
+            <dt>{text.received}</dt>
+            <dd>{number.format(batch.totalRows)}</dd>
+          </div>
+          <div>
+            <dt>{text.eligibleTotal}</dt>
+            <dd>{number.format(batch.eligibleRows)}</dd>
+          </div>
+        </dl>
+      </div>
+      {allThemes.length > 1 && (
+        <label className="imports-field indicator-filter">
+          {text.filterTheme}
+          <select
+            value={themeIndex}
+            onChange={(event) => setThemeIndex(Number(event.target.value))}
+          >
+            <option value={-1}>{text.allThemes}</option>
+            {allThemes.map((theme, index) => {
+              const questions = items.filter((item) => themeOf(item) === theme);
+              const available = questions.filter(
+                (item) => item.status === 'visible',
+              ).length;
+              return (
+                <option key={theme} value={index}>
+                  {text.themeOption(
+                    theme || text.otherQuestions,
+                    number.format(available),
+                    number.format(questions.length),
+                  )}
+                </option>
+              );
+            })}
+          </select>
+        </label>
+      )}
       <p>
         {text.indicatorSummary(
           number.format(visible.length),
-          number.format(items.length),
+          number.format(scoped.length),
         )}
       </p>
       {withheld.length > 0 && (
@@ -75,6 +129,9 @@ export function ImportIndicators({
               <p>
                 {text.denominator} {number.format(item.denominator)}
               </p>
+              {item.format === 'agreement_grouped' && (
+                <p className="indicator-scale">{text.groupedAgreement}</p>
+              )}
               <ul>
                 {item.options.map((option) => (
                   <li key={option.label}>

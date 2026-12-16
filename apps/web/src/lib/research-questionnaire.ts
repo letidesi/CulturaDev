@@ -1,3 +1,4 @@
+import { agreementScale } from '@culturadev/contracts';
 import type { Questionnaire } from '@culturadev/contracts';
 
 const eligibility = {
@@ -7,13 +8,7 @@ const eligibility = {
   no: 'Não',
 };
 
-const agreement = [
-  'Discordo totalmente',
-  'Discordo parcialmente',
-  'Nem concordo nem discordo',
-  'Concordo parcialmente',
-  'Concordo totalmente',
-];
+const agreement = [...agreementScale];
 const frequency = [
   'Nunca',
   'Raramente',
