@@ -1,3 +1,4 @@
+import { agreementScale } from '@culturadev/contracts';
 import type { Questionnaire } from '@culturadev/contracts';
 import { CsvError, parse } from 'csv-parse/sync';
 import { ApiProblem } from './problems.js';
@@ -156,20 +157,41 @@ export function summarize(questionnaire: Questionnaire, records: Answers[]) {
       dimension: item.dimension,
     };
     if (denominator === 0) return { ...identity, status: 'empty' as const };
+    const agreementGrouped =
+      item.kind === 'single' &&
+      item.options.length === agreementScale.length &&
+      agreementScale.every((option) => counts.has(option));
+    const frequency = (label: string) => counts.get(label) ?? 0;
+    const distribution = agreementGrouped
+      ? new Map([
+          [
+            'Discorda',
+            frequency(agreementScale[0]) + frequency(agreementScale[1]),
+          ],
+          ['Neutro', frequency(agreementScale[2])],
+          [
+            'Concorda',
+            frequency(agreementScale[3]) + frequency(agreementScale[4]),
+          ],
+        ])
+      : counts;
     if (
       denominator < 5 ||
-      [...counts.values()].some((count) => count > 0 && count < 5)
+      [...distribution.values()].some((count) => count > 0 && count < 5)
     ) {
       return { ...identity, status: 'suppressed' as const };
     }
-    const options = item.options.map((label) => {
-      const count = counts.get(label) ?? 0;
-      return {
-        label,
-        count,
-        percentage: Math.round((count / denominator) * 10_000) / 100,
-      };
-    });
-    return { ...identity, status: 'visible' as const, denominator, options };
+    const options = [...distribution].map(([label, count]) => ({
+      label,
+      count,
+      percentage: Math.round((count / denominator) * 10_000) / 100,
+    }));
+    return {
+      ...identity,
+      status: 'visible' as const,
+      ...(agreementGrouped ? { format: 'agreement_grouped' as const } : {}),
+      denominator,
+      options,
+    };
   });
 }

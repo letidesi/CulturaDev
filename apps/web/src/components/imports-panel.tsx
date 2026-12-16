@@ -87,12 +87,19 @@ export function ImportsPanel() {
   const detail = useQuery({
     enabled: !!selected,
     queryKey: [...keys.detail(selected ?? '', locale), 'indicators'],
-    queryFn: ({ signal }) =>
-      api.request(
-        `/api/imports/${selected}/indicators`,
-        indicatorsResponseSchema,
-        { signal },
-      ),
+    queryFn: async ({ signal }) => {
+      const [batch, indicators] = await Promise.all([
+        api.request(`/api/imports/${selected}`, importBatchResponseSchema, {
+          signal,
+        }),
+        api.request(
+          `/api/imports/${selected}/indicators`,
+          indicatorsResponseSchema,
+          { signal },
+        ),
+      ]);
+      return { batch: batch.data, items: indicators.data };
+    },
     retry: false,
   });
 
@@ -126,10 +133,13 @@ export function ImportsPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(renameImportSchema.parse({ name })),
       }),
-    async onSuccess() {
+    async onSuccess({ data }) {
       setDraft(undefined);
       updateUrl({ page: '' });
-      await cache.invalidateQueries({ queryKey: keys.lists() });
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: keys.lists() }),
+        cache.invalidateQueries({ queryKey: keys.detailById(data.id) }),
+      ]);
     },
     onError: needsLogin,
   });
@@ -513,7 +523,12 @@ export function ImportsPanel() {
             }
           />
         ) : (
-          <ImportIndicators items={detail.data.data} locale={locale} />
+          <ImportIndicators
+            key={detail.data.batch.id}
+            batch={detail.data.batch}
+            items={detail.data.items}
+            locale={locale}
+          />
         )}
       </section>
     </>

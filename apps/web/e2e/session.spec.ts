@@ -121,14 +121,19 @@ test('manages import batches and refreshes indicators without reloading', async 
               question: 'Comunicação da equipe',
               dimension: 'Comunicação',
               status: 'visible',
+              format: 'agreement_grouped',
               denominator: 10,
-              options: [{ label: 'Boa', count: 5, percentage: 50 }],
+              options: [
+                { label: 'Discorda', count: 5, percentage: 50 },
+                { label: 'Neutro', count: 0, percentage: 0 },
+                { label: 'Concorda', count: 5, percentage: 50 },
+              ],
             },
             {
               key: 'support',
               question:
                 'Avalie as afirmações abaixo de acordo com sua experiência profissional. [Posso contar com apoio da equipe.]',
-              dimension: 'Comunicação',
+              dimension: 'Apoio da equipe',
               status: 'suppressed',
             },
           ],
@@ -158,6 +163,9 @@ test('manages import batches and refreshes indicators without reloading', async 
     if (method === 'DELETE') {
       batch = undefined;
       return route.fulfill({ json: { data: { id } } });
+    }
+    if (url.pathname.endsWith('/' + id)) {
+      return route.fulfill({ json: { data: batch } });
     }
     const search = url.searchParams.get('search') ?? '';
     const data = batch?.name.includes(search) ? [batch] : [];
@@ -189,7 +197,24 @@ test('manages import batches and refreshes indicators without reloading', async 
   await expect(
     page.getByRole('cell', { name: 'Pesquisa de exemplo' }),
   ).toBeVisible();
-  await expect(page.getByText(/Boa · 5 \(50/)).toBeVisible();
+  await expect(page.getByText(/Concorda · 5 \(50/)).toBeVisible();
+  const indicators = page.getByRole('region', {
+    name: 'Indicadores da pesquisa',
+  });
+  await expect(
+    indicators.getByRole('heading', { name: 'Pesquisa de exemplo' }),
+  ).toBeVisible();
+  await expect(indicators.getByText('11', { exact: true })).toBeVisible();
+  await expect(indicators.getByText('10', { exact: true })).toBeVisible();
+  const themes = indicators.getByLabel('Resultados por tema');
+  await themes.selectOption({
+    label: 'Apoio da equipe (0 de 1 com resultados)',
+  });
+  await expect(
+    page.getByText('Resultados disponíveis para 0 de 1 pergunta.'),
+  ).toBeVisible();
+  await expect(indicators.getByRole('meter')).toHaveCount(0);
+  await themes.selectOption({ label: 'Todos os temas' });
   await expect(
     page.getByText('Resultados disponíveis para 1 de 2 perguntas.'),
   ).toBeVisible();
@@ -201,12 +226,15 @@ test('manages import batches and refreshes indicators without reloading', async 
   await expect(protectedQuestion).toBeHidden();
   await page.getByText('Perguntas com resultados protegidos (1)').click();
   await expect(protectedQuestion).toBeVisible();
-  await expect(page.getByRole('meter')).toHaveCount(1);
+  await expect(page.getByRole('meter')).toHaveCount(3);
   await page.getByRole('button', { name: 'Renomear' }).click();
   await page.getByLabel('Novo nome da importação').fill('Pesquisa revisada');
   await page.getByRole('button', { name: 'Salvar nome' }).click();
   await expect(
     page.getByRole('cell', { name: 'Pesquisa revisada' }),
+  ).toBeVisible();
+  await expect(
+    indicators.getByRole('heading', { name: 'Pesquisa revisada' }),
   ).toBeVisible();
 
   const search = page.getByRole('searchbox', {
